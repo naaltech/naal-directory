@@ -2,7 +2,7 @@
 // sağlığını kontrol eder ve gece işlerini çalıştırır.
 //
 // .env'de SYNC_AUTO=1 yoksa Google'a hiçbir şey göndermez ve gece işleri çalışmaz; canlılık sinyali, uyarılar ve
-// (Supabase ayarlıysa) panel köprüsü çalışır.
+// (ayarlıysa) panel köprüsü ve portal eşitlemesi çalışır.
 // Silme işleri ve sınırları aşan iş yığınları her durumda yönetici onayı bekler (lib/sync/auto.ts).
 
 import { loadEnv } from "./env.ts";
@@ -13,6 +13,7 @@ import { isGoogleConfigured } from "../lib/google/api.ts";
 import { personalMailerFromEnv, sendMail } from "../lib/mailer.ts";
 import { panelApiFromEnv } from "../lib/panel/api.ts";
 import { syncPanel } from "../lib/panel/sync.ts";
+import { portalFromEnv, syncPortal } from "../lib/portal/sync.ts";
 import { autoTick } from "../lib/sync/auto.ts";
 import { liveGoogle } from "../lib/sync/google.ts";
 import { dailyTick } from "../lib/year-cycle.ts";
@@ -28,6 +29,7 @@ if (live && !isGoogleConfigured()) throw new Error("SYNC_AUTO=1 ama Google ayarl
 const db = openDb();
 migrate(db);
 const panel = panelApiFromEnv();
+const portal = portalFromEnv();
 const certificateMailer = personalMailerFromEnv();
 
 async function nightlyScan() {
@@ -63,6 +65,7 @@ for (let tick = 0; !stopping; tick++) {
       console.log(`Kuyruk: ${done} tamam, ${failed} başarısız, ${retry} tekrar denenecek.`);
     }
     if (panel) await syncPanel(db, panel, Date.now(), certificateMailer);
+    if (portal) await syncPortal(db, portal);
     if (live) {
       const nightly = await dailyTick(db, { scan: nightlyScan });
       if (nightly) console.log(`Gece işleri: ${JSON.stringify(nightly)}`);

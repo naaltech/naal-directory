@@ -156,6 +156,20 @@ Ayarlar `settings` tablosundadır; `import.autoConfirm` ve `leavers.autoMark` de
 panelden gelen istekleri (editör, üyelik) işler. `SYNC_AUTO`'dan bağımsızdır. Kurulum sırası
 `naal-org-admin/supabase/pending/README.md` dosyasındadır; o dosyanın 4. adımından önce bu değişkenleri yazmayın.
 
+### Portal eşitlemesi
+
+`.env`'de `PORTAL_SYNC_URL` ve `PORTAL_SYNC_KEY_FILE` varsa işçi, okuldaki öğrenci ve öğretmenlerin listesini imzalayıp
+NAAL Portal'a gönderir. Portal bu sunucuya bağlanmaz. `SYNC_AUTO`'dan bağımsızdır. İmza ML-DSA-65 (kuantum sonrası)
+olduğu için Node.js 24.6 veya üstü gerekir.
+
+1. `npm run portal:key`: özel anahtarı `secrets/portal-sync.pem` dosyasına yazar, portalın açık anahtarını basar.
+   Özel anahtar sunucudan çıkmaz; kaybolursa yenisi üretilir, yedeklenmesi gerekmez.
+2. Açık anahtarı portalın `portal.env` dosyasına koyun (naal-portal `deploy/README.md`, "Kişi listesi").
+3. `.env`'e `PORTAL_SYNC_URL=https://portal.naal.org.tr` ve `PORTAL_SYNC_KEY_FILE=./secrets/portal-sync.pem` yazıp
+   `pm2 reload naal-worker --update-env` çalıştırın.
+
+Sonuç Senkronizasyon sayfasındaki "Sistem durumu"nda görünür. Portal yazmaya açılana kadar "deneme modunda" uyarısı normaldir.
+
 ## 9. Otomatik deploy
 
 `main`'e gelen ve CI'dan geçen her commit sunucuya kurulur (`deploy/deploy.sh`): yedek alınır, kod güncellenir, migration

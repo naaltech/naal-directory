@@ -9,6 +9,7 @@ import { RECONCILE_KEY, type ReconcileReport } from "./reconcile.ts";
 import { leaverCandidates } from "./leavers.ts";
 import { clubsWithoutLead } from "./panel/roles.ts";
 import { panelReport } from "./panel/sync.ts";
+import { portalReport } from "./portal/sync.ts";
 import { upcomingRetention } from "./retention.ts";
 import { readSetting, writeSetting } from "./settings.ts";
 import { autoPause, HEARTBEAT_KEY, planAutoRun } from "./sync/auto.ts";
@@ -28,6 +29,7 @@ const QUEUE_STALE_MS = 2 * HOUR;
 const BACKUP_STALE_MS = 26 * HOUR;
 const RECONCILE_STALE_MS = 26 * HOUR;
 const PANEL_STALE_MS = HOUR / 4;
+const PORTAL_STALE_MS = HOUR;
 const COOLDOWN_MS = 24 * HOUR;
 const ALERT_STATE_KEY = "alert.state";
 const WEEKLY_KEY = "alert.weekly";
@@ -88,6 +90,22 @@ export function healthChecks(db: DB, now = Date.now(), backupDir = resolve("back
         ? `Dizinde süper yönetici yok; panelde ${panel.held} rol silinmedi.`
         : "Yönetim paneli köprüsü durmuş görünüyor.";
     add("panel", panel.error || panel.held ? "fail" : now - panel.at > PANEL_STALE_MS ? "warn" : "ok", "Yönetim paneli rolleri güncel.", problem);
+  }
+
+  const portal = portalReport(db);
+  if (portal) {
+    const [level, problem]: [Level, string] = portal.error
+      ? ["fail", `Kişi listesi portala gönderilemedi: ${portal.error}`]
+      : now - portal.at > PORTAL_STALE_MS
+        ? ["warn", "Portal eşitlemesi durmuş görünüyor."]
+        : portal.state === "onay"
+          ? ["fail", "Portal toplu ayrılmayı işlemedi, portal sunucusunda onay bekliyor."]
+          : portal.conflicts
+            ? ["warn", `Portalda ${portal.conflicts} kişi eşleştirilemedi.`]
+            : portal.state === "deneme"
+              ? ["warn", "Portal eşitlemesi deneme modunda, liste yazılmıyor."]
+              : ["ok", ""];
+    add("portal", level, "Portalın kişi listesi güncel.", problem);
   }
 
   const leadless = clubsWithoutLead(db);

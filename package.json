@@ -18,7 +18,8 @@
     "test": "node --no-warnings --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "worker": "node --no-warnings scripts/worker.ts",
-    "reconcile": "node --no-warnings scripts/reconcile.ts"
+    "reconcile": "node --no-warnings scripts/reconcile.ts",
+    "portal:key": "node --no-warnings scripts/portal-key.ts"
   },
   "dependencies": {
     "@carbon/react": "^1.119.0",
