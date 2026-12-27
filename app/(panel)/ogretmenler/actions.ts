@@ -11,10 +11,12 @@ import {
   draftTeachers,
   markTeacherLeft,
   revealTeacherPassword,
+  setTeacherDuty,
   TeacherError,
   undoTeacherLeft,
   updateTeacher,
   type TeacherDraft,
+  type TeacherDuty,
 } from "@/lib/teachers.ts";
 
 async function guard<T extends object>(fn: () => Promise<T> | T, paths: string[]): Promise<T | { error: string }> {
@@ -48,6 +50,11 @@ export async function updateTeacherAction(
 ): Promise<{ error?: string }> {
   const user = await requireUser("ADMIN");
   return guard(() => (updateTeacher(getDb(), id, input, user.id), {}), ["/ogretmenler", `/ogretmenler/${id}`]);
+}
+
+export async function setTeacherDutyAction(id: number, duty: TeacherDuty): Promise<{ error?: string }> {
+  const user = await requireUser("SUPER_ADMIN");
+  return guard(() => (setTeacherDuty(getDb(), id, duty, user.id), {}), ["/ogretmenler", `/ogretmenler/${id}`]);
 }
 
 export async function markTeacherLeftAction(id: number): Promise<{ error?: string }> {

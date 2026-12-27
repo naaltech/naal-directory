@@ -34,6 +34,26 @@ export function teacherRetentionDays(db: DB) {
   };
 }
 
+// ───── Görev ─────
+
+export const TEACHER_DUTIES = ["TEACHER", "VICE_PRINCIPAL", "PRINCIPAL"] as const;
+export type TeacherDuty = (typeof TEACHER_DUTIES)[number];
+
+/** Portaldaki idare yetkisini belirler; bu yüzden yalnızca süper yönetici değiştirir (actions.ts). */
+export function setTeacherDuty(db: DB, id: number, duty: TeacherDuty, userId: number) {
+  if (!TEACHER_DUTIES.includes(duty)) throw new TeacherError("Geçersiz görev.");
+  db.transaction(() => {
+    const t = db.prepare("SELECT duty, left_at, status FROM teachers WHERE id = ?").get(id) as
+      | { duty: TeacherDuty; left_at: string | null; status: string }
+      | undefined;
+    if (!t || t.status === "DELETED") throw new TeacherError("Öğretmen bulunamadı.");
+    if (t.left_at) throw new TeacherError("Ayrılan öğretmene görev verilemez.");
+    if (t.duty === duty) return;
+    db.prepare("UPDATE teachers SET duty = ? WHERE id = ?").run(duty, id);
+    logAction(db, userId, "teacher.duty", "teacher", id, { from: t.duty, to: duty });
+  })();
+}
+
 // ───── Liste ─────
 
 export interface TeacherRow {
@@ -44,6 +64,7 @@ export interface TeacherRow {
   email: string;
   status: string;
   left_at: string | null;
+  duty: TeacherDuty;
 }
 
 export function listTeachers(db: DB, f: { q?: string; left?: boolean }): TeacherRow[] {
@@ -57,7 +78,7 @@ export function listTeachers(db: DB, f: { q?: string; left?: boolean }): Teacher
   }
   return db
     .prepare(
-      `SELECT id, first_name, last_name, branch, email, status, left_at FROM teachers
+      `SELECT id, first_name, last_name, branch, email, status, left_at, duty FROM teachers
        WHERE ${where.join(" AND ")} ORDER BY last_name, first_name`,
     )
     .all(params) as TeacherRow[];
@@ -66,7 +87,7 @@ export function listTeachers(db: DB, f: { q?: string; left?: boolean }): Teacher
 export function getTeacher(db: DB, id: number) {
   const t = db
     .prepare(
-      `SELECT id, first_name, last_name, branch, email, status, org_unit_path, google_user_id, left_at, suspend_at,
+      `SELECT id, first_name, last_name, branch, email, status, org_unit_path, google_user_id, left_at, duty, suspend_at,
               delete_at, suspended_at, initial_password_enc IS NOT NULL AS has_password, last_synced_at, created_at
        FROM teachers WHERE id = ?`,
     )
@@ -311,8 +332,9 @@ export function markTeacherLeft(db: DB, id: number, userId: number, now = new Da
       enqueue(db, "REMOVE_MEMBER", "group", m.group_id, { groupEmail: m.group_email, memberEmail: t.email });
     }
 
+    // Görev de biter: geri dönen öğretmen idare yetkisini kendiliğinden almaz
     const dates = retentionDates(now, teacherRetentionDays(db), now);
-    db.prepare("UPDATE teachers SET left_at = ?, suspend_at = ?, delete_at = ?, org_unit_path = ? WHERE id = ?").run(
+    db.prepare("UPDATE teachers SET left_at = ?, suspend_at = ?, delete_at = ?, org_unit_path = ?, duty = 'TEACHER' WHERE id = ?").run(
       sqlDate(now),
       sqlDate(dates.suspend),
       sqlDate(dates.remove),

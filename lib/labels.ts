@@ -24,6 +24,12 @@ export const OFFICER_TITLES: Record<string, string> = {
   BOARD_MEMBER: "Yönetim kurulu üyesi",
 };
 
+export const TEACHER_DUTY: Record<string, string> = {
+  TEACHER: "Öğretmen",
+  VICE_PRINCIPAL: "Müdür yardımcısı",
+  PRINCIPAL: "Okul müdürü",
+};
+
 export const GROUP_ROLES: Record<string, string> = {
   MEMBER: "Üye",
   MANAGER: "Yönetici",

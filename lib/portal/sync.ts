@@ -4,6 +4,7 @@
 // bulur, kesinti olursa bir sonraki gönderim düzeltir. Liste değişmediyse yalnızca 15 dakikada bir yinelenir.
 //
 // İmza ML-DSA-65'tir (FIPS 204, kuantum sonrası). Özel anahtar yalnızca bu sunucuda durur (npm run portal:key).
+// Öğretmenin görevi portaldaki idare rolünü belirler; değiştirme yetkisi süper yöneticidedir (lib/teachers.ts).
 // Şifre, cinsiyet, telefon, kişisel e-posta ve TC özeti gönderilmez.
 
 import { createHash, createPrivateKey, sign, type KeyObject } from "node:crypto";
@@ -30,6 +31,8 @@ export interface PortalReport {
   /** Portalın sonucu: yazildi, deneme (portalda yazma kapalı) ya da onay (toplu ayrılma onay bekliyor) */
   state?: "yazildi" | "deneme" | "onay";
   conflicts?: number;
+  /** Portalda onay bekleyen görev değişikliği */
+  duties?: number;
   error?: string;
 }
 
@@ -57,10 +60,11 @@ export function portalRoster(db: DB) {
     .all() as { id: number; school_no: string; ad: string; soyad: string; sinif: number | null; sube: string | null; eposta: string; googleId: string | null }[];
   const teachers = db
     .prepare(
-      `SELECT id, first_name AS ad, last_name AS soyad, lower(email) AS eposta, google_user_id AS googleId, nullif(trim(branch), '') AS brans
+      `SELECT id, first_name AS ad, last_name AS soyad, lower(email) AS eposta, google_user_id AS googleId, nullif(trim(branch), '') AS brans,
+              CASE duty WHEN 'PRINCIPAL' THEN 'mudur' WHEN 'VICE_PRINCIPAL' THEN 'mudur_yardimcisi' ELSE 'ogretmen' END AS gorev
        FROM teachers WHERE left_at IS NULL AND status IN ${statuses} ORDER BY id`,
     )
-    .all() as { id: number; ad: string; soyad: string; eposta: string; googleId: string | null; brans: string | null }[];
+    .all() as { id: number; ad: string; soyad: string; eposta: string; googleId: string | null; brans: string | null; gorev: string }[];
   return {
     ogrenciler: students.map(({ school_no, ...s }) => ({ ...s, numara: /^[1-9]\d{0,5}$/.test(school_no) ? Number(school_no) : null })),
     ogretmenler: teachers,
@@ -89,9 +93,9 @@ export async function syncPortal(db: DB, target: PortalTarget, now = Date.now(),
       redirect: "error",
       signal: AbortSignal.timeout(30_000),
     });
-    const body = (await res.json().catch(() => ({}))) as { durum?: PortalReport["state"]; celiski?: number; error?: string };
+    const body = (await res.json().catch(() => ({}))) as { durum?: PortalReport["state"]; celiski?: number; gorevBekleyen?: number; error?: string };
     if (!res.ok || !body.durum) throw new Error(`HTTP ${res.status} ${String(body.error ?? "").slice(0, 200)}`.trim());
-    Object.assign(report, { sentAt: now, digest, state: body.durum, conflicts: body.celiski ?? 0 });
+    Object.assign(report, { sentAt: now, digest, state: body.durum, conflicts: body.celiski ?? 0, duties: body.gorevBekleyen ?? 0 });
   } catch (e) {
     report.error = (e as Error).message;
     console.error(`Portal eşitlemesi: ${report.error}`);

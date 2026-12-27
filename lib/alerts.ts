@@ -100,7 +100,9 @@ export function healthChecks(db: DB, now = Date.now(), backupDir = resolve("back
         ? ["warn", "Portal eşitlemesi durmuş görünüyor."]
         : portal.state === "onay"
           ? ["fail", "Portal toplu ayrılmayı işlemedi, portal sunucusunda onay bekliyor."]
-          : portal.conflicts
+          : portal.duties
+            ? ["warn", `Portalda ${portal.duties} görev değişikliği onay bekliyor.`]
+            : portal.conflicts
             ? ["warn", `Portalda ${portal.conflicts} kişi eşleştirilemedi.`]
             : portal.state === "deneme"
               ? ["warn", "Portal eşitlemesi deneme modunda, liste yazılmıyor."]

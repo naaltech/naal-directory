@@ -19,9 +19,10 @@ import { RevealPassword } from "@/components/reveal-password.tsx";
 import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
 import { formatDateTime } from "@/lib/format.ts";
-import { ACTION_LABELS, ENTITY_STATUS, formatDate, JOB_STATUS } from "@/lib/labels.ts";
+import { ACTION_LABELS, ENTITY_STATUS, formatDate, JOB_STATUS, TEACHER_DUTY } from "@/lib/labels.ts";
 import { pendingJobs } from "@/lib/sync/queue.ts";
 import { getTeacher, teacherRetentionDays } from "@/lib/teachers.ts";
+import { DutyControl } from "./duty-control.tsx";
 import { TeacherControls } from "./teacher-controls.tsx";
 
 export const metadata: Metadata = { title: "Öğretmen" };
@@ -82,6 +83,10 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
               {user.role !== "VIEWER" && t.status !== "DELETED" && t.status !== "ARCHIVED" && <ChangeEmail email={t.email} teacherId={t.id} />}
             </Field>
             <Field label="Branş">{t.branch ?? "—"}</Field>
+            <Field label="Görev">
+              {TEACHER_DUTY[t.duty]}
+              {user.role === "SUPER_ADMIN" && !t.left_at && t.status !== "DELETED" && <DutyControl id={t.id} name={`${t.first_name} ${t.last_name}`} duty={t.duty} />}
+            </Field>
             <Field label="OU">
               <span className="font-mono">{t.org_unit_path}</span>
             </Field>

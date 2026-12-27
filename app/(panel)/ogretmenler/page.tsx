@@ -17,7 +17,7 @@ import { PageHeader } from "@/components/page-header.tsx";
 import { UrlDropdown, UrlSearch } from "@/components/url-controls.tsx";
 import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
-import { ENTITY_STATUS, formatDate } from "@/lib/labels.ts";
+import { ENTITY_STATUS, formatDate, TEACHER_DUTY } from "@/lib/labels.ts";
 import { listTeachers, teacherDomain } from "@/lib/teachers.ts";
 import { AddTeachers } from "./add-teachers.tsx";
 
@@ -80,6 +80,11 @@ export default async function TeachersPage({ searchParams }: { searchParams: Pro
                     <Link href={`/ogretmenler/${t.id}`} className="text-interactive hover:underline">
                       {t.first_name} {t.last_name}
                     </Link>
+                    {t.duty !== "TEACHER" && (
+                      <Tag type="purple" size="sm" className="ml-2">
+                        {TEACHER_DUTY[t.duty]}
+                      </Tag>
+                    )}
                   </TableCell>
                   <TableCell>{t.branch ?? "—"}</TableCell>
                   <TableCell className="font-mono text-sm">{t.email}</TableCell>

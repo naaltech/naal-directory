@@ -168,6 +168,9 @@ olduğu için Node.js 24.6 veya üstü gerekir.
 3. `.env`'e `PORTAL_SYNC_URL=https://portal.naal.org.tr` ve `PORTAL_SYNC_KEY_FILE=./secrets/portal-sync.pem` yazıp
    `pm2 reload naal-worker --update-env` çalıştırın.
 
+Müdür ve müdür yardımcısı, öğretmen sayfasındaki **Görev** alanından atanır (yalnızca süper yönetici) ve portalda idare
+yetkisi alır. İlk geçiş ve bir seferde 2'den fazla yeni idareci portal sunucusunda onay bekler.
+
 Sonuç Senkronizasyon sayfasındaki "Sistem durumu"nda görünür. Portal yazmaya açılana kadar "deneme modunda" uyarısı normaldir.
 
 ## 9. Otomatik deploy
