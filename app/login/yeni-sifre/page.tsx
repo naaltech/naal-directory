@@ -1,22 +1,27 @@
-import type { Metadata } from "next";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { InlineNotification } from "@carbon/react";
 import { findToken } from "@/lib/auth/tokens.ts";
 import { getDb } from "@/lib/db.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { searchParams } from "@/lib/request.ts";
 import { AuthCard } from "../auth-card.tsx";
 import { NewPasswordForm } from "./new-password-form.tsx";
 
 // Bağlantıdaki anahtar başka siteye gitmesin
-export const metadata: Metadata = { title: "Yeni şifre", referrer: "no-referrer" };
-export const dynamic = "force-dynamic";
+export const meta = pageMeta("Yeni şifre", { noReferrer: true });
 
-export default async function NewPasswordPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const { t } = await searchParams;
-  const valid = Boolean(findToken(getDb(), t, "password_reset"));
+export function loader({ request }: LoaderFunctionArgs) {
+  const { t } = searchParams(request);
+  return { token: t && findToken(getDb(), t, "password_reset") ? t : null };
+}
+
+export default function NewPasswordPage() {
+  const { token } = useLoaderData<typeof loader>();
 
   return (
     <AuthCard title="Yeni şifre" description="Hesabınız için yeni bir şifre belirleyin. Açık oturumlarınız kapanır.">
-      {valid ? (
-        <NewPasswordForm token={t!} />
+      {token ? (
+        <NewPasswordForm token={token} />
       ) : (
         <InlineNotification
           kind="error"

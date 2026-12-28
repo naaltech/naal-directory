@@ -1,15 +1,13 @@
-"use client";
-
 import { Button, CopyButton, InlineNotification, Modal } from "@carbon/react";
 import { Reset } from "@carbon/icons-react";
-import { useRouter } from "next/navigation";
+import { useRevalidator } from "react-router";
 import { useState, useTransition } from "react";
 import { resetStudentPasswordAction } from "@/app/(panel)/ogrenciler/actions.ts";
 import { resetTeacherPasswordAction } from "@/app/(panel)/ogretmenler/actions.ts";
 
 /** Yeni şifre üretir ve bir kez gösterir; Google'a senkronizasyonla gider */
 export function ResetPassword({ studentId, teacherId, live }: { studentId?: number; teacherId?: number; live: boolean }) {
-  const router = useRouter();
+  const { revalidate } = useRevalidator();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState<string>();
   const [error, setError] = useState<string>();
@@ -20,7 +18,7 @@ export function ResetPassword({ studentId, teacherId, live }: { studentId?: numb
     setError(undefined);
     if (password) {
       setPassword(undefined);
-      router.refresh();
+      void revalidate();
     }
   };
   const submit = () =>

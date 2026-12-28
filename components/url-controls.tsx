@@ -1,17 +1,14 @@
-"use client";
-
 // Filtre ve sayfalama durumunu adres çubuğunda tutan Carbon bileşenleri.
 // Sunucu sayfası searchParams'tan okur; böylece bağlantı paylaşılabilir ve geri tuşu çalışır.
 
 import { Dropdown, Pagination, Search } from "@carbon/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
 
 function useSetParams() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [pending, start] = useTransition();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
   const set = (patch: Record<string, string | undefined>, resetPage = true) => {
     const next = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(patch)) {
@@ -20,9 +17,9 @@ function useSetParams() {
     }
     if (resetPage) next.delete("sayfa");
     const qs = next.toString();
-    start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+    void navigate(qs ? `${pathname}?${qs}` : pathname, { replace: true, preventScrollReset: true });
   };
-  return { params, set, pending };
+  return { params, set };
 }
 
 export function UrlSearch({ name = "q", placeholder }: { name?: string; placeholder: string }) {

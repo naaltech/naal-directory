@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -16,33 +16,45 @@ import { requireUser } from "@/lib/auth/server.ts";
 import { currentYear, listClasses, listedYears } from "@/lib/classes.ts";
 import { getDb } from "@/lib/db.ts";
 import { ENTITY_STATUS } from "@/lib/labels.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { searchParams } from "@/lib/request.ts";
 
-export const metadata: Metadata = { title: "Sınıflar" };
+export const meta = pageMeta("Sınıflar");
 
-export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ yil?: string }> }) {
-  await requireUser();
+export function loader({ request }: LoaderFunctionArgs) {
+  requireUser();
   const db = getDb();
   const current = currentYear(db);
   const years = listedYears(db);
-  const { yil } = await searchParams;
+  const { yil } = searchParams(request);
   const picked = years.find((y) => String(y.id) === yil && !y.is_current);
   const year = picked ?? current;
-  const classes = listClasses(db, year?.id);
+  return {
+    currentName: current?.name,
+    yearName: year?.name,
+    past: Boolean(picked),
+    pastYears: years.filter((y) => !y.is_current).map((y) => ({ value: String(y.id), label: y.name })),
+    classes: listClasses(db, year?.id),
+  };
+}
+
+export default function ClassesPage() {
+  const { currentName, yearName, past, pastYears, classes } = useLoaderData<typeof loader>();
   const grades = [...new Set(classes.map((c) => c.grade))];
 
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="Sınıflar"
-        description={`${year?.name ?? "Güncel yıl yok"} şubeleri${picked ? " (geçmiş yıl)" : ""}. Güncel yıl, onaylanan son listenin yılıdır. Sınıf grubu adresi yıllar boyunca aynı kalır, sadece üyeleri değişir.`}
+        description={`${yearName ?? "Güncel yıl yok"} şubeleri${past ? " (geçmiş yıl)" : ""}. Güncel yıl, onaylanan son listenin yılıdır. Sınıf grubu adresi yıllar boyunca aynı kalır, sadece üyeleri değişir.`}
         actions={
-          years.filter((y) => !y.is_current).length > 0 && (
+          pastYears.length > 0 && (
             <div className="w-full sm:w-56">
               <UrlDropdown
                 name="yil"
                 label="Eğitim yılı"
-                allLabel={`${current?.name ?? "Güncel yıl"} (güncel)`}
-                options={years.filter((y) => !y.is_current).map((y) => ({ value: String(y.id), label: y.name }))}
+                allLabel={`${currentName ?? "Güncel yıl"} (güncel)`}
+                options={pastYears}
               />
             </div>
           )

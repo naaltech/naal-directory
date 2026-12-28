@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -20,8 +20,10 @@ import { listClasses } from "@/lib/classes.ts";
 import { getDb } from "@/lib/db.ts";
 import { ENTITY_STATUS, EXIT_REASON } from "@/lib/labels.ts";
 import { listStudents } from "@/lib/students.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { searchParams } from "@/lib/request.ts";
 
-export const metadata: Metadata = { title: "Öğrenciler" };
+export const meta = pageMeta("Öğrenciler");
 
 const STATUS_OPTIONS = [
   { value: "ACTIVE", label: "Aktif" },
@@ -31,11 +33,9 @@ const STATUS_OPTIONS = [
   { value: "LEFT", label: "Mezun / nakil" },
 ];
 
-type Search = { q?: string; sinif?: string; durum?: string; sayfa?: string; boyut?: string };
-
-export default async function StudentsPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireUser();
-  const sp = await searchParams;
+export function loader({ request }: LoaderFunctionArgs) {
+  requireUser();
+  const sp = searchParams(request);
   const db = getDb();
   const page = Number(sp.sayfa) || 1;
   const pageSize = [25, 50, 100, 250].includes(Number(sp.boyut)) ? Number(sp.boyut) : 50;
@@ -46,7 +46,18 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
     page,
     pageSize,
   });
-  const classes = listClasses(db);
+  return {
+    rows,
+    total,
+    page,
+    pageSize,
+    filtered: Boolean(sp.q || sp.sinif || sp.durum),
+    classOptions: listClasses(db).map((c) => ({ value: String(c.id), label: c.name })),
+  };
+}
+
+export default function StudentsPage() {
+  const { rows, total, page, pageSize, filtered, classOptions } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -66,7 +77,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
               name="sinif"
               label="Şube"
               allLabel="Tüm şubeler"
-              options={classes.map((c) => ({ value: String(c.id), label: c.name }))}
+              options={classOptions}
             />
             <UrlDropdown name="durum" label="Durum" allLabel="Okuldaki öğrenciler" options={STATUS_OPTIONS} />
           </TableToolbarContent>
@@ -85,7 +96,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-secondary">
-                  {total === 0 && !sp.q && !sp.sinif && !sp.durum
+                  {total === 0 && !filtered
                     ? "Henüz öğrenci yok. Liste içe aktarıp onaylayınca burada görünür."
                     : "Aramaya uyan öğrenci yok."}
                 </TableCell>

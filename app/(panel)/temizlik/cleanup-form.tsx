@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Button,
   Checkbox,
@@ -14,7 +12,7 @@ import {
   TableRow,
 } from "@carbon/react";
 import { TrashCan } from "@carbon/icons-react";
-import Link from "next/link";
+import { Link } from "@/components/link.tsx";
 import { useState, useTransition } from "react";
 import type { CleanupScan } from "@/lib/cleanup.ts";
 import { enqueueCleanupAction } from "./actions.ts";

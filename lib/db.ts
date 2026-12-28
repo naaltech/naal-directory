@@ -44,7 +44,7 @@ export function migrate(db: DB): string[] {
   return applied;
 }
 
-// Next.js geliştirme modunda modüller yeniden yüklendiği için bağlantı global'de tutulur
+// Geliştirme modunda modüller yeniden yüklendiği için bağlantı global'de tutulur
 const g = globalThis as unknown as { __db?: DB };
 
 /** Uygulamanın paylaşılan bağlantısı; ilk çağrıda bekleyen migration'ları uygular. */

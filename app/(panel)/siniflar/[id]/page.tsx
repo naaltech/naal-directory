@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -18,18 +17,23 @@ import { getClass } from "@/lib/classes.ts";
 import { getDb } from "@/lib/db.ts";
 import { ENTITY_STATUS } from "@/lib/labels.ts";
 import { listStudents } from "@/lib/students.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { idParam, notFound } from "@/lib/request.ts";
 
-export const metadata: Metadata = { title: "Şube" };
+export const meta = pageMeta("Şube");
 
-export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
+export function loader({ params }: LoaderFunctionArgs) {
+  const user = requireUser();
+  const id = idParam(params.id);
   const db = getDb();
-  const c = getClass(db, id);
-  if (!c) notFound();
+  const c = getClass(db, id) ?? notFound();
   // Güncel yılda şubedeki öğrenciler, geçmiş yılda o yıl kayıtlı olan herkes
   const { rows } = listStudents(db, c.is_current ? { classId: id, pageSize: 1000 } : { enrolledIn: id, pageSize: 1000 });
+  return { c, rows, canPrint: user.role !== "VIEWER" && c.is_current === 1 && rows.length > 0 };
+}
+
+export default function ClassPage() {
+  const { c, rows, canPrint } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -43,8 +47,8 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             {[c.year, c.field, `OU ${c.org_unit_path}`, c.group_email && `Grup ${c.group_email}`].filter(Boolean).join(" · ")}
           </p>
         </div>
-        {user.role !== "VIEWER" && c.is_current === 1 && rows.length > 0 && (
-          <LinkButton href={`/siniflar/${id}/sifreler`} icon="password">
+        {canPrint && (
+          <LinkButton href={`/siniflar/${c.id}/sifreler`} icon="password">
             Şifre listesi
           </LinkButton>
         )}

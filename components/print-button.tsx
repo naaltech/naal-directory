@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@carbon/react";
 import { Printer } from "@carbon/icons-react";
 

@@ -1,7 +1,5 @@
-"use client";
-
 import { Button, CodeSnippet, InlineNotification, Modal, PasswordInput, Stack, Tag, TextInput, Tile } from "@carbon/react";
-import { useRouter } from "next/navigation";
+import { useRevalidator } from "react-router";
 import { useState, useTransition, type FormEvent } from "react";
 import {
   changeEmailAction,
@@ -148,7 +146,7 @@ type Step =
   | { kind: "disable" | "regenerate" };
 
 export function TwoFactorSection({ enabled, since, codesLeft }: { enabled: boolean; since: string; codesLeft: number }) {
-  const router = useRouter();
+  const { revalidate } = useRevalidator();
   const [step, setStep] = useState<Step | null>(null);
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -166,7 +164,7 @@ export function TwoFactorSection({ enabled, since, codesLeft }: { enabled: boole
   const close = () => {
     setStep(null);
     setError(undefined);
-    router.refresh();
+    void revalidate();
   };
 
   const act = <T,>(fn: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>, onOk: (data: T) => void) =>

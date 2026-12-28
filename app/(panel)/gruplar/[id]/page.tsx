@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -17,9 +16,11 @@ import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
 import { getTeacherGroup, groupDomains, groupTeacherCandidates, listGroupAliases, teacherLabel } from "@/lib/groups.ts";
 import { ENTITY_STATUS, GROUP_ROLES } from "@/lib/labels.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { idParam, notFound } from "@/lib/request.ts";
 import { AddGroupTeacher, GroupSettings, MemberRole, RemoveGroupMember } from "./group-controls.tsx";
 
-export const metadata: Metadata = { title: "Öğretmen grubu" };
+export const meta = pageMeta("Öğretmen grubu");
 
 function StatusTag({ status }: { status: string | null }) {
   const s = ENTITY_STATUS[status ?? ""];
@@ -30,21 +31,29 @@ function StatusTag({ status }: { status: string | null }) {
   ) : null;
 }
 
-export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
+export function loader({ params }: LoaderFunctionArgs) {
+  const user = requireUser();
+  const id = idParam(params.id);
   const db = getDb();
-  const data = getTeacherGroup(db, id);
-  if (!data) notFound();
-  const { group: g, members } = data;
-  const closed = g.status === "ARCHIVED" || g.status === "DELETED";
+  const { group, members } = getTeacherGroup(db, id) ?? notFound();
+  const closed = group.status === "ARCHIVED" || group.status === "DELETED";
   const canEdit = user.role !== "VIEWER" && !closed;
   // ogretmenler@ grubunun üyeleri öğretmen eklenip ayrıldıkça kendiliğinden değişir
-  const custom = g.kind === "CUSTOM";
-  const aliases = listGroupAliases(db, g.id);
-  const teacherOptions =
-    canEdit && custom ? groupTeacherCandidates(db, g.id).map((t) => ({ id: t.id, label: teacherLabel(t) })) : [];
+  const custom = group.kind === "CUSTOM";
+  return {
+    group,
+    members,
+    closed,
+    canEdit,
+    custom,
+    aliases: listGroupAliases(db, id),
+    domains: groupDomains(db).map((d) => d.name),
+    teacherOptions: canEdit && custom ? groupTeacherCandidates(db, id).map((t) => ({ id: t.id, label: teacherLabel(t) })) : [],
+  };
+}
+
+export default function GroupPage() {
+  const { group: g, members, closed, canEdit, custom, aliases, domains, teacherOptions } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -81,7 +90,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           groupId={g.id}
           groupEmail={g.email}
           aliases={aliases}
-          domains={groupDomains(db).map((d) => d.name)}
+          domains={domains}
           canEdit={canEdit}
         />
 

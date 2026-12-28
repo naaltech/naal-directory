@@ -1,11 +1,8 @@
-"use client";
-
-// Carbon düğmesi görünümünde Next.js bağlantısı. Sunucu sayfası <Button as={Link}> ya da ikon
-// bileşeni veremez (fonksiyon istemci bileşenine geçirilemez), bu yüzden ikon adla seçilir.
+// Carbon düğmesi görünümünde site içi bağlantı.
 
 import { Button } from "@carbon/react";
 import { Password } from "@carbon/icons-react";
-import Link from "next/link";
+import { Link } from "./link.tsx";
 
 const ICONS = { password: Password };
 

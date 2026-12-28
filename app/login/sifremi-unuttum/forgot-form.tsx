@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, Form, InlineNotification, Stack, TextInput } from "@carbon/react";
 import { useActionState, useState } from "react";
 import { forgotPasswordAction, type AccountLinkState } from "../actions.ts";

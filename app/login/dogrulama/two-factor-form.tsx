@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, Form, InlineNotification, Stack, TextInput } from "@carbon/react";
 import { ArrowRight } from "@carbon/icons-react";
 import { useActionState } from "react";

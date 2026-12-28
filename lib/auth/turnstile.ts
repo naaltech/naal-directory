@@ -1,7 +1,6 @@
 // Cloudflare Turnstile: giriş formundaki bot doğrulaması.
 // Token sunucuda siteverify ile doğrulanır; şifre kontrolünden önce yapıldığı için botlar hatalı deneme
 // sayacını artırıp hesapları kilitleyemez. Anahtarlar yoksa geliştirmede atlanır, üretimde giriş reddedilir.
-import "server-only";
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 /** Widget'a verilen ve yanıtta geri dönmesi beklenen işlem adı */

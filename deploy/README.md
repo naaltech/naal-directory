@@ -15,7 +15,7 @@ Paneli root ile değil `naal` kullanıcısıyla çalıştırın.
 
 ## 2. Dosyalar
 
-Projeyi `/home/naal/panel` altına kopyalayın (`node_modules`, `.next`, `data` hariç). Ayrıca elle taşıyın:
+Projeyi `/home/naal/panel` altına kopyalayın (`node_modules`, `build`, `data` hariç). Ayrıca elle taşıyın:
 
 - `.env`: `.env.example`'daki tüm anahtarlar. `PASSWORD_ENC_KEY` mevcut değerle **aynı** olmalı.
 - `secrets/service-account.json`

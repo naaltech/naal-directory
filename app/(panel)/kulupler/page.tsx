@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -15,22 +15,26 @@ import { requireUser } from "@/lib/auth/server.ts";
 import { clubDomain, listClubs } from "@/lib/clubs.ts";
 import { getDb } from "@/lib/db.ts";
 import { ENTITY_STATUS } from "@/lib/labels.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
 import { NewClub } from "./new-club.tsx";
 
-export const metadata: Metadata = { title: "Kulüpler" };
+export const meta = pageMeta("Kulüpler");
 
-export default async function ClubsPage() {
-  const user = await requireUser();
+export function loader() {
+  const user = requireUser();
   const db = getDb();
-  const clubs = listClubs(db);
-  const domain = clubDomain(db).name;
+  return { canEdit: user.role !== "VIEWER", clubs: listClubs(db), domain: clubDomain(db).name };
+}
+
+export default function ClubsPage() {
+  const { canEdit, clubs, domain } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Kulüpler"
         description={`Her kulübün bir grubu (kulupkodu@${domain}) vardır. Yönetim kadrosuna ayrı hesap açılmaz; öğrencinin hesabına isim@${domain} takma adı eklenir.`}
-        actions={user.role !== "VIEWER" && <NewClub domain={domain} />}
+        actions={canEdit && <NewClub domain={domain} />}
       />
       <TableContainer title={`${clubs.length} kulüp`}>
         <Table size="md" aria-label="Kulüpler">

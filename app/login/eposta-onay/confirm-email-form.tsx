@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, Form, InlineNotification, Stack } from "@carbon/react";
 import { useActionState } from "react";
 import { confirmEmailAction, type AccountLinkState } from "../actions.ts";

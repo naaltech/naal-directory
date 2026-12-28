@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -22,9 +21,11 @@ import { formatDateTime } from "@/lib/format.ts";
 import { ACTION_LABELS, ENTITY_STATUS, EXIT_REASON, formatDate, JOB_STATUS, OFFICER_TITLES } from "@/lib/labels.ts";
 import { getStudent } from "@/lib/students.ts";
 import { pendingJobs } from "@/lib/sync/queue.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { idParam, notFound } from "@/lib/request.ts";
 import { LeaveControls } from "./leave-controls.tsx";
 
-export const metadata: Metadata = { title: "Öğrenci" };
+export const meta = pageMeta("Öğrenci");
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -35,15 +36,17 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export default async function StudentPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
+export function loader({ params }: LoaderFunctionArgs) {
+  const user = requireUser();
+  const id = idParam(params.id);
   const db = getDb();
-  const data = getStudent(db, id);
-  if (!data) notFound();
-  const { student: s, enrollments, groups, roles } = data;
-  const jobs = pendingJobs(db, "student", id);
+  const { student, enrollments, groups, roles } = getStudent(db, id) ?? notFound();
+  const { google_user_id, ...s } = student;
+  return { role: user.role, s, live: Boolean(google_user_id), enrollments, groups, roles, jobs: pendingJobs(db, "student", id) };
+}
+
+export default function StudentPage() {
+  const { role, s, live, enrollments, groups, roles, jobs } = useLoaderData<typeof loader>();
   const st = ENTITY_STATUS[s.status] ?? { label: s.status, type: "gray" as const };
 
   return (
@@ -59,7 +62,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           <Tag type={st.type}>{st.label}</Tag>
           {s.exit_reason && <Tag type="gray">{EXIT_REASON[s.exit_reason]}</Tag>}
         </div>
-        {user.role !== "VIEWER" && s.status !== "DELETED" && (
+        {role !== "VIEWER" && s.status !== "DELETED" && (
           <LeaveControls
             studentId={s.id}
             name={`${s.first_name} ${s.last_name}`}
@@ -74,7 +77,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-3">
             <Field label="E-posta">
               <span className="font-mono">{s.email}</span>
-              {user.role !== "VIEWER" && s.status !== "DELETED" && s.status !== "ARCHIVED" && <ChangeEmail email={s.email} studentId={s.id} />}
+              {role !== "VIEWER" && s.status !== "DELETED" && s.status !== "ARCHIVED" && <ChangeEmail email={s.email} studentId={s.id} />}
             </Field>
             <Field label="Okul no">{s.school_no}</Field>
             <Field label="Şube">
@@ -107,13 +110,13 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
           <p className="mb-4 text-xs text-helper">
             Öğrenci ilk girişte şifresini değiştirir. Görüntüleme kayda geçer.
           </p>
-          {user.role === "VIEWER" ? (
+          {role === "VIEWER" ? (
             <p className="text-sm text-secondary">Görüntüleyici rolü şifre göremez.</p>
           ) : (
             <div className="space-y-3">
               {s.has_password ? <RevealPassword studentId={s.id} /> : <p className="text-sm text-secondary">Kayıtlı ilk şifre yok.</p>}
               {!["DELETED", "ARCHIVED", "SUSPENDED"].includes(s.status) && (
-                <ResetPassword studentId={s.id} live={Boolean(s.google_user_id)} />
+                <ResetPassword studentId={s.id} live={live} />
               )}
             </div>
           )}

@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -19,17 +19,22 @@ import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
 import { ENTITY_STATUS, formatDate, TEACHER_DUTY } from "@/lib/labels.ts";
 import { listTeachers, teacherDomain } from "@/lib/teachers.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { searchParams } from "@/lib/request.ts";
 import { AddTeachers } from "./add-teachers.tsx";
 
-export const metadata: Metadata = { title: "Öğretmenler" };
+export const meta = pageMeta("Öğretmenler");
 
-export default async function TeachersPage({ searchParams }: { searchParams: Promise<{ q?: string; durum?: string }> }) {
-  const user = await requireUser();
-  const { q, durum } = await searchParams;
+export function loader({ request }: LoaderFunctionArgs) {
+  const user = requireUser();
+  const { q, durum } = searchParams(request);
   const db = getDb();
   const left = durum === "LEFT";
-  const rows = listTeachers(db, { q, left });
-  const domain = teacherDomain(db).name;
+  return { canEdit: user.role !== "VIEWER", q, left, rows: listTeachers(db, { q, left }), domain: teacherDomain(db).name };
+}
+
+export default function TeachersPage() {
+  const { canEdit, q, left, rows, domain } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -37,7 +42,7 @@ export default async function TeachersPage({ searchParams }: { searchParams: Pro
         title="Öğretmenler"
         description={`Öğretmen hesapları ad.soyad@${domain} biçiminde açılır ve /Ogretmenler OU'suna yerleşir.`}
         actions={
-          user.role !== "VIEWER" && (
+          canEdit && (
             <div className="flex flex-wrap gap-2">
               <LinkButton href="/ogretmenler/sifreler" kind="tertiary" icon="password">
                 Şifre listesi

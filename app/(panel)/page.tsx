@@ -1,13 +1,15 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import { ClickableTile, InlineNotification, Tag, Tile } from "@carbon/react";
 import { PageHeader } from "@/components/page-header.tsx";
 import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
 import { leaverCandidates } from "@/lib/leavers.ts";
 import { upcomingRetention } from "@/lib/retention.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { searchParams } from "@/lib/request.ts";
 
-export const metadata: Metadata = { title: "Genel bakış" };
+export const meta = pageMeta("Genel bakış");
 
 function stats() {
   const db = getDb();
@@ -25,15 +27,21 @@ function stats() {
   };
 }
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ yetki?: string }> }) {
-  const user = await requireUser();
-  const { yetki } = await searchParams;
-  const s = stats();
+export function loader({ request }: LoaderFunctionArgs) {
+  const user = requireUser();
   const db = getDb();
-  const leavers = leaverCandidates(db).rows.length;
-  const upcoming = upcomingRetention(db);
-  const googleReady = Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE && process.env.GOOGLE_ADMIN_IMPERSONATE);
+  return {
+    firstName: user.name.split(" ")[0],
+    denied: searchParams(request).yetki === "yok",
+    s: stats(),
+    leavers: leaverCandidates(db).rows.length,
+    upcoming: upcomingRetention(db),
+    googleReady: Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE && process.env.GOOGLE_ADMIN_IMPERSONATE),
+  };
+}
 
+export default function DashboardPage() {
+  const { firstName, denied, s, leavers, upcoming, googleReady } = useLoaderData<typeof loader>();
   const cards = [
     { label: "Öğrenci", value: s.students, href: "/ogrenciler" },
     { label: "Öğretmen", value: s.teachers, href: "/ogretmenler" },
@@ -44,7 +52,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title={`Hoş geldiniz, ${user.name.split(" ")[0]}`}
+        title={`Hoş geldiniz, ${firstName}`}
         description={`${s.year ?? "Eğitim yılı tanımlı değil"} eğitim yılı`}
       />
 
@@ -71,7 +79,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       )}
 
-      {yetki === "yok" && (
+      {denied && (
         <div className="mb-6">
           <InlineNotification kind="warning" title="Yetkiniz yok" subtitle="Bu sayfa için rolünüz yeterli değil." lowContrast />
         </div>

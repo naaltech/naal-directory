@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Button,
   CodeSnippet,
@@ -22,7 +20,7 @@ import {
   TextInput,
 } from "@carbon/react";
 import { Add } from "@carbon/icons-react";
-import { useRouter } from "next/navigation";
+import { useRevalidator } from "react-router";
 import { useState, useTransition } from "react";
 import type { AdminUser, Role } from "@/lib/auth/admins.ts";
 import { formatDateTime } from "@/lib/format.ts";
@@ -57,7 +55,7 @@ export function AdminsTable({
   /** Sunucu saati (kilit karşılaştırması için, 'YYYY-MM-DD HH:MM:SS') */
   now: string;
 }) {
-  const router = useRouter();
+  const { revalidate } = useRevalidator();
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
@@ -70,11 +68,11 @@ export function AdminsTable({
       // Şifre gösterilecekse sayfa pencere kapanınca yenilenir (yenileme tabloyu baştan kurar, şifre kaybolur)
       if (onOk) return onOk(res);
       setDialog(null);
-      router.refresh();
+      void revalidate();
     });
 
   const close = () => {
-    if (dialog?.kind === "password") router.refresh();
+    if (dialog?.kind === "password") void revalidate();
     setDialog(null);
     setError(undefined);
   };

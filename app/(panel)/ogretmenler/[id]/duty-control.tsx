@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, InlineNotification, Modal, RadioButton, RadioButtonGroup } from "@carbon/react";
 import { useState, useTransition } from "react";
 import { TEACHER_DUTY } from "@/lib/labels.ts";

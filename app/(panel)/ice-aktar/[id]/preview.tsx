@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Accordion,
   AccordionItem,
@@ -25,7 +23,7 @@ import {
   Toggle,
 } from "@carbon/react";
 import { ArrowLeft, Checkmark, Edit, TrashCan } from "@carbon/icons-react";
-import Link from "next/link";
+import { Link } from "@/components/link.tsx";
 import { useMemo, useState, useTransition } from "react";
 import type { ImportSummary, PreviewRow, SectionSummary } from "@/lib/import/students.ts";
 import { BATCH_STATUS } from "@/lib/import/labels.ts";
