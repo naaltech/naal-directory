@@ -1,7 +1,5 @@
 import { Tag, Tile } from "@carbon/react";
 import type { Check } from "@/lib/alerts.ts";
-import { sqlDate } from "@/lib/db.ts";
-import { formatDateTime } from "@/lib/format.ts";
 import type { FindingKind, ReconcileReport } from "@/lib/reconcile.ts";
 import { AutoButton } from "./auto-button.tsx";
 
@@ -19,7 +17,7 @@ const FINDINGS: Record<FindingKind, string> = {
   groupMissing: "Grup Google'da yok",
 };
 
-export function HealthPanel({ checks, paused, canControl, reconcile }: { checks: Check[]; paused: boolean; canControl: boolean; reconcile?: ReconcileReport }) {
+export function HealthPanel({ checks, paused, canControl, reconcile }: { checks: Check[]; paused: boolean; canControl: boolean; reconcile?: Omit<ReconcileReport, "at"> & { at: string } }) {
   return (
     <div className="mb-8">
       <Tile className="!min-h-0">
@@ -40,7 +38,7 @@ export function HealthPanel({ checks, paused, canControl, reconcile }: { checks:
         {reconcile && reconcile.items.length > 0 && (
           <details className="mt-4 text-sm">
             <summary className="cursor-pointer">
-              Google ile farklar ({reconcile.total}, {formatDateTime(sqlDate(new Date(reconcile.at)))})
+              Google ile farklar ({reconcile.total}, {reconcile.at})
             </summary>
             <ul className="mt-2 space-y-1">
               {reconcile.items.map((item) => (

@@ -1,21 +1,33 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData } from "react-router";
+import { Link } from "@/components/link.tsx";
 import { InlineNotification, Tile } from "@carbon/react";
 import { ArrowLeft } from "@carbon/icons-react";
 import { PageHeader } from "@/components/page-header.tsx";
 import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
 import { leaverCandidates, retentionDays } from "@/lib/leavers.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
 import { LeaversForm } from "./leavers-form.tsx";
 
-export const metadata: Metadata = { title: "Ayrılanlar" };
+export const meta = pageMeta("Ayrılanlar");
 
-export default async function LeaversPage() {
-  const user = await requireUser();
+export function loader() {
+  const user = requireUser();
   const db = getDb();
   const { yearName, listLoaded, rows, held } = leaverCandidates(db);
-  const grad = retentionDays(db, "GRADUATED");
-  const trans = retentionDays(db, "TRANSFERRED");
+  return {
+    canEdit: user.role !== "VIEWER",
+    yearName,
+    listLoaded,
+    rows,
+    held,
+    grad: retentionDays(db, "GRADUATED"),
+    trans: retentionDays(db, "TRANSFERRED"),
+  };
+}
+
+export default function LeaversPage() {
+  const { canEdit, yearName, listLoaded, rows, held, grad, trans } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -57,7 +69,7 @@ export default async function LeaversPage() {
       ) : rows.length === 0 ? (
         <p className="text-sm text-secondary">Ayrılan adayı yok: okuldaki bütün öğrenciler {yearName} listesinde.</p>
       ) : (
-        <LeaversForm rows={rows} canEdit={user.role !== "VIEWER"} />
+        <LeaversForm rows={rows} canEdit={canEdit} />
       )}
     </div>
   );

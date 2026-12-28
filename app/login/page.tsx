@@ -1,16 +1,21 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirect, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import { Theme } from "@carbon/react";
 import { getCurrentUser } from "@/lib/auth/server.ts";
 import { turnstileSiteKey } from "@/lib/auth/turnstile.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { searchParams } from "@/lib/request.ts";
 import { LoginForm } from "./login-form.tsx";
 
-export const metadata: Metadata = { title: "Giriş" };
+export const meta = pageMeta("Giriş");
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  if (await getCurrentUser()) redirect("/");
-  const { next } = await searchParams;
+export function loader({ request }: LoaderFunctionArgs) {
+  if (getCurrentUser()) throw redirect("/");
+  return { next: searchParams(request).next, siteKey: turnstileSiteKey() };
+}
+
+export default function LoginPage() {
+  const { next, siteKey } = useLoaderData<typeof loader>();
 
   return (
     <main className="grid min-h-screen md:grid-cols-[1fr_minmax(0,28rem)]">
@@ -34,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="w-full max-w-sm">
           <h2 className="mb-2 text-3xl font-normal">Giriş yap</h2>
           <p className="mb-8 text-sm text-secondary">Yönetici hesabınızla devam edin.</p>
-          <LoginForm next={next} turnstileSiteKey={turnstileSiteKey()} />
+          <LoginForm next={next} turnstileSiteKey={siteKey} />
           <p className="mt-4 text-sm">
             <Link href="/login/sifremi-unuttum" className="text-interactive">
               Şifremi unuttum

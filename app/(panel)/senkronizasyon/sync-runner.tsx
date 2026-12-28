@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Button,
   InlineNotification,
@@ -16,7 +14,7 @@ import {
   Tile,
 } from "@carbon/react";
 import { Play, Search, StopFilled } from "@carbon/icons-react";
-import { useRouter } from "next/navigation";
+import { useRevalidator } from "react-router";
 import { useEffect, useState, useTransition } from "react";
 import { formatDateTime } from "@/lib/format.ts";
 import { ACTION_LABELS, outcomeLabel } from "@/lib/labels.ts";
@@ -45,7 +43,7 @@ export function SyncRunner({
   canRun: boolean;
   cliRunning: boolean;
 }) {
-  const router = useRouter();
+  const { revalidate } = useRevalidator();
   const [run, setRun] = useState(initialRun);
   const [limit, setLimit] = useState(20);
   const [confirm, setConfirm] = useState<"limit" | "all" | null>(null);
@@ -60,10 +58,10 @@ export function SyncRunner({
       const next = await runStatusAction(run.id);
       if (!next) return;
       setRun(next);
-      if (next.status !== "RUNNING") router.refresh();
+      if (next.status !== "RUNNING") void revalidate();
     }, 1000);
     return () => clearInterval(t);
-  }, [running, run?.id, router]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [running, run?.id, revalidate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const begin = (mode: "DRY" | "LIVE", n?: number) =>
     start(async () => {

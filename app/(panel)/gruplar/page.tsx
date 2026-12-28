@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -15,22 +15,26 @@ import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
 import { groupDomains, listTeacherGroups } from "@/lib/groups.ts";
 import { ENTITY_STATUS } from "@/lib/labels.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
 import { NewGroup } from "./new-group.tsx";
 
-export const metadata: Metadata = { title: "Öğretmen grupları" };
+export const meta = pageMeta("Öğretmen grupları");
 
-export default async function GroupsPage() {
-  const user = await requireUser();
+export function loader() {
+  const user = requireUser();
   const db = getDb();
-  const groups = listTeacherGroups(db);
-  const domains = groupDomains(db).map((d) => d.name);
+  return { canEdit: user.role !== "VIEWER", groups: listTeacherGroups(db), domains: groupDomains(db).map((d) => d.name) };
+}
+
+export default function GroupsPage() {
+  const { canEdit, groups, domains } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Öğretmen grupları"
         description={`İdareciler, rehberlik, zümreler gibi öğretmen grupları. Grup adresi ve alt adresler ${domains.join(" ya da ")} alan adında olabilir.`}
-        actions={user.role !== "VIEWER" && <NewGroup domains={domains} />}
+        actions={canEdit && <NewGroup domains={domains} />}
       />
       <TableContainer title={`${groups.length} grup`}>
         <Table size="md" aria-label="Öğretmen grupları">

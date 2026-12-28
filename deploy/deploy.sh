@@ -10,12 +10,19 @@ sha="${1:?Kullanım: deploy.sh <commit>}"
 cd "${PANEL_DIR:-/home/naal/panel}"
 previous="$(git rev-parse HEAD)"
 
+# pm2 çalışan sürecin betik yolunu yenilemez; sürümler arasında betik değişebildiği için panel silinip
+# baştan başlatılır (tek süreçte reload da zaten durdurup başlatır)
+start_processes() {
+  pm2 delete naal-panel >/dev/null 2>&1 || true
+  pm2 startOrReload ecosystem.config.cjs --update-env
+}
+
 # Zincir bilerek &&: `if` içinde çağrılan fonksiyonda `set -e` çalışmaz, hata sessizce geçilirdi
 install() {
   npm ci &&
     npm run db:migrate &&
     npm run build &&
-    pm2 startOrReload ecosystem.config.cjs --update-env &&
+    start_processes &&
     pm2 save
 }
 
@@ -35,7 +42,7 @@ rollback() {
   git checkout --quiet --detach "$previous"
   npm ci
   npm run build
-  pm2 startOrReload ecosystem.config.cjs --update-env
+  start_processes
   exit 1
 }
 

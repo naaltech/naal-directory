@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -22,10 +21,12 @@ import { formatDateTime } from "@/lib/format.ts";
 import { ACTION_LABELS, ENTITY_STATUS, formatDate, JOB_STATUS, TEACHER_DUTY } from "@/lib/labels.ts";
 import { pendingJobs } from "@/lib/sync/queue.ts";
 import { getTeacher, teacherRetentionDays } from "@/lib/teachers.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { idParam, notFound } from "@/lib/request.ts";
 import { DutyControl } from "./duty-control.tsx";
 import { TeacherControls } from "./teacher-controls.tsx";
 
-export const metadata: Metadata = { title: "Öğretmen" };
+export const meta = pageMeta("Öğretmen");
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -36,17 +37,26 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-export default async function TeacherPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
+export function loader({ params }: LoaderFunctionArgs) {
+  const user = requireUser();
+  const id = idParam(params.id);
   const db = getDb();
-  const data = getTeacher(db, id);
-  if (!data) notFound();
-  const { teacher: t, groups, clubs } = data;
-  const jobs = pendingJobs(db, "teacher", id);
+  const { teacher, groups, clubs } = getTeacher(db, id) ?? notFound();
+  const { google_user_id, ...t } = teacher;
+  return {
+    role: user.role,
+    t,
+    live: Boolean(google_user_id),
+    groups,
+    clubs,
+    jobs: pendingJobs(db, "teacher", id),
+    days: teacherRetentionDays(db),
+  };
+}
+
+export default function TeacherPage() {
+  const { role, t, live, groups, clubs, jobs, days } = useLoaderData<typeof loader>();
   const st = ENTITY_STATUS[t.status] ?? { label: t.status, type: "gray" as const };
-  const days = teacherRetentionDays(db);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -61,7 +71,7 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
           <Tag type={st.type}>{st.label}</Tag>
           {t.left_at && <Tag type="gray">Ayrıldı</Tag>}
         </div>
-        {user.role !== "VIEWER" && t.status !== "DELETED" && (
+        {role !== "VIEWER" && t.status !== "DELETED" && (
           <TeacherControls
             id={t.id}
             firstName={t.first_name}
@@ -80,12 +90,12 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-3">
             <Field label="E-posta">
               <span className="font-mono">{t.email}</span>
-              {user.role !== "VIEWER" && t.status !== "DELETED" && t.status !== "ARCHIVED" && <ChangeEmail email={t.email} teacherId={t.id} />}
+              {role !== "VIEWER" && t.status !== "DELETED" && t.status !== "ARCHIVED" && <ChangeEmail email={t.email} teacherId={t.id} />}
             </Field>
             <Field label="Branş">{t.branch ?? "—"}</Field>
             <Field label="Görev">
               {TEACHER_DUTY[t.duty]}
-              {user.role === "SUPER_ADMIN" && !t.left_at && t.status !== "DELETED" && <DutyControl id={t.id} name={`${t.first_name} ${t.last_name}`} duty={t.duty} />}
+              {role === "SUPER_ADMIN" && !t.left_at && t.status !== "DELETED" && <DutyControl id={t.id} name={`${t.first_name} ${t.last_name}`} duty={t.duty} />}
             </Field>
             <Field label="OU">
               <span className="font-mono">{t.org_unit_path}</span>
@@ -104,13 +114,13 @@ export default async function TeacherPage({ params }: { params: Promise<{ id: st
         <Tile>
           <h2 className="mb-2 text-base">İlk şifre</h2>
           <p className="mb-4 text-xs text-helper">Öğretmen ilk girişte şifresini değiştirir. Görüntüleme kayda geçer.</p>
-          {user.role === "VIEWER" ? (
+          {role === "VIEWER" ? (
             <p className="text-sm text-secondary">Görüntüleyici rolü şifre göremez.</p>
           ) : (
             <div className="space-y-3">
               {t.has_password ? <RevealPassword teacherId={t.id} /> : <p className="text-sm text-secondary">Kayıtlı ilk şifre yok.</p>}
               {!["DELETED", "ARCHIVED", "SUSPENDED"].includes(t.status) && (
-                <ResetPassword teacherId={t.id} live={Boolean(t.google_user_id)} />
+                <ResetPassword teacherId={t.id} live={live} />
               )}
             </div>
           )}

@@ -1,5 +1,5 @@
 // Giriş sayfasının yanındaki kısa adımların ortak görünümü (kod, şifre sıfırlama, e-posta onayı).
-import Link from "next/link";
+import { Link } from "@/components/link.tsx";
 
 export function AuthCard({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (

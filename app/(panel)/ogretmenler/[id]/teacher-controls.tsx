@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, InlineNotification, Modal, TextInput } from "@carbon/react";
 import { Edit, Logout, Undo } from "@carbon/icons-react";
 import { useState, useTransition } from "react";

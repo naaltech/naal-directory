@@ -1,7 +1,6 @@
 // Google'da kullanılan tüm adresler: kullanıcıların birincil adresleri ve takma adları,
 // grupların adresleri ve takma adları. Aynı alan adında bunlar tek bir ad alanını paylaşır;
 // yeni e-posta önerirken hepsinden kaçınmak gerekir.
-import "server-only";
 
 import { listAll } from "./client.ts";
 

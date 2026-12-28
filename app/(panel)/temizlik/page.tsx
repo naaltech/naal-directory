@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { InlineNotification, Tile } from "@carbon/react";
 import { LinkButton } from "@/components/link-button.tsx";
 import { PageHeader } from "@/components/page-header.tsx";
@@ -6,37 +6,43 @@ import { requireUser } from "@/lib/auth/server.ts";
 import { scanCleanup, type CleanupScan } from "@/lib/cleanup.ts";
 import { getDb } from "@/lib/db.ts";
 import { leaverCandidates } from "@/lib/leavers.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { searchParams } from "@/lib/request.ts";
 import { CleanupForm } from "./cleanup-form.tsx";
 
-export const metadata: Metadata = { title: "Temizlik" };
-export const dynamic = "force-dynamic";
+export const meta = pageMeta("Temizlik");
 
-function scanHref() {
-  return `/temizlik?tara=${Date.now()}`;
-}
-
-export default async function CleanupPage({ searchParams }: { searchParams: Promise<{ tara?: string }> }) {
-  const user = await requireUser();
-  const { tara } = await searchParams;
+export async function loader({ request }: LoaderFunctionArgs) {
+  const user = requireUser();
   const db = getDb();
-  const leavers = leaverCandidates(db).rows.length;
-
   let scan: CleanupScan | undefined;
   let error: string | undefined;
-  if (tara) {
+  if (searchParams(request).tara) {
     try {
       scan = await scanCleanup(db);
     } catch (e) {
       error = (e as Error).message;
     }
   }
+  return {
+    canEdit: user.role !== "VIEWER",
+    leavers: leaverCandidates(db).rows.length,
+    scan,
+    error,
+    // Her taramanın adresi farklı: düğme aynı sayfadayken de yeniden tarar
+    scanHref: `/temizlik?tara=${Date.now()}`,
+  };
+}
+
+export default function CleanupPage() {
+  const { canEdit, leavers, scan, error, scanHref } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
         title="Temizlik"
         description="Sınıflar değiştikçe boş kalan şube OU'ları ve kullanılmayan sınıf grupları. Tarama Google'ı sadece okur; silme seçilenler için kuyruktan yapılır."
-        actions={<LinkButton href={scanHref()}>{scan ? "Yeniden tara" : "Google'ı tara"}</LinkButton>}
+        actions={<LinkButton href={scanHref}>{scan ? "Yeniden tara" : "Google'ı tara"}</LinkButton>}
       />
       {leavers > 0 && (
         <div className="mb-6">
@@ -55,7 +61,7 @@ export default async function CleanupPage({ searchParams }: { searchParams: Prom
         </div>
       )}
       {scan ? (
-        <CleanupForm key={scan.scannedAt} scan={scan} canEdit={user.role !== "VIEWER"} />
+        <CleanupForm key={scan.scannedAt} scan={scan} canEdit={canEdit} />
       ) : (
         !error && (
           <Tile>

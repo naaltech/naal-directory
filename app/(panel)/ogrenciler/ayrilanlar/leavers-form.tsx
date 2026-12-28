@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Button,
   Checkbox,
@@ -16,7 +14,7 @@ import {
   TableRow,
 } from "@carbon/react";
 import { Checkmark } from "@carbon/icons-react";
-import Link from "next/link";
+import { Link } from "@/components/link.tsx";
 import { useState, useTransition } from "react";
 import type { ExitReason, LeaverCandidate } from "@/lib/leavers.ts";
 import { markLeaversAction } from "../actions.ts";

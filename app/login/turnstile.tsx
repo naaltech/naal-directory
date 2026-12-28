@@ -1,8 +1,5 @@
-"use client";
-
 // Cloudflare Turnstile widget'ı. Formun içine "cf-turnstile-response" gizli alanını kendisi ekler.
 // Token tek kullanımlık: her gönderimden sonra (resetKey değişince) yenilenir.
-import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
 
 interface TurnstileApi {
@@ -16,6 +13,26 @@ declare global {
   }
 }
 
+const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+let loading: Promise<void> | null = null;
+
+/** Betiği bir kez yükler; yüklenemezse sonraki deneme baştan başlar */
+function loadScript(): Promise<void> {
+  loading ??= new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = SCRIPT_URL;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      loading = null;
+      script.remove();
+      reject(new Error("Turnstile yüklenemedi"));
+    };
+    document.head.append(script);
+  });
+  return loading;
+}
+
 export function Turnstile({
   siteKey,
   resetKey,
@@ -27,12 +44,23 @@ export function Turnstile({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
-  const [ready, setReady] = useState(() => typeof window !== "undefined" && Boolean(window.turnstile));
+  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const tokenCb = useRef(onToken);
   useEffect(() => {
     tokenCb.current = onToken;
   });
+
+  useEffect(() => {
+    let active = true;
+    loadScript().then(
+      () => active && setReady(true),
+      () => active && setFailed(true),
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!ready || !el.current || !window.turnstile) return;
@@ -68,12 +96,6 @@ export function Turnstile({
 
   return (
     <div>
-      <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        strategy="afterInteractive"
-        onReady={() => setReady(true)}
-        onError={() => setFailed(true)}
-      />
       <div ref={el} className="min-h-[65px]" />
       {failed && (
         <p className="mt-2 text-xs text-support-error">

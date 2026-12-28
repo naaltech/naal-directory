@@ -1,9 +1,5 @@
-"use server";
+// Tarayıcının çağırdığı işlemler; kendileri actions.server.ts'te
+import { actions } from "@/lib/action-client.ts";
+import type * as server from "./actions.server.ts";
 
-import { redirect } from "next/navigation";
-import { endSession } from "@/lib/auth/server.ts";
-
-export async function logoutAction() {
-  await endSession();
-  redirect("/login");
-}
+export const { logoutAction } = actions<typeof server>("panel");

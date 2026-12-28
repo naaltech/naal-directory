@@ -310,12 +310,6 @@ function aliasableGroup(db: DB, groupId: number) {
   return g;
 }
 
-/** Grubun panel sayfası (yeniden çizim için) */
-export function groupPagePath(db: DB, groupId: number) {
-  const clubId = db.prepare("SELECT id FROM clubs WHERE group_id = ?").pluck().get(groupId) as number | undefined;
-  return clubId ? `/kulupler/${clubId}` : `/gruplar/${groupId}`;
-}
-
 export function addGroupAlias(
   db: DB,
   input: { groupId: number; local: string; domain: string },

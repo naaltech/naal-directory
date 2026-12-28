@@ -1,5 +1,3 @@
-"use client";
-
 // Grubun alt adresleri (Google grup takma adları): kulüp, öğretmenler ve öğretmen grubu sayfalarında.
 
 import {

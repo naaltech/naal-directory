@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, Checkbox, ComboBox, IconButton, InlineNotification, Modal, Select, SelectItem, TextArea, TextInput } from "@carbon/react";
 import { Add, Close, Edit, Email, TrashCan, UserFollow } from "@carbon/icons-react";
 import { useEffect, useRef, useState, useTransition } from "react";

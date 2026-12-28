@@ -1,6 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -18,9 +17,11 @@ import { advisorCandidates, clubDomain, getClub } from "@/lib/clubs.ts";
 import { getDb } from "@/lib/db.ts";
 import { groupDomains, listGroupAliases } from "@/lib/groups.ts";
 import { ENTITY_STATUS, formatDate, OFFICER_TITLES } from "@/lib/labels.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
+import { idParam, notFound } from "@/lib/request.ts";
 import { AssignAdvisor, AssignOfficer, ClubSettings, EndAdvisor, EndOfficer } from "./club-controls.tsx";
 
-export const metadata: Metadata = { title: "Kulüp" };
+export const meta = pageMeta("Kulüp");
 
 function StatusTag({ status }: { status: string | null }) {
   const s = ENTITY_STATUS[status ?? ""];
@@ -31,23 +32,33 @@ function StatusTag({ status }: { status: string | null }) {
   ) : null;
 }
 
-export default async function ClubPage({ params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser();
-  const id = Number((await params).id);
-  if (!Number.isInteger(id)) notFound();
+export function loader({ params }: LoaderFunctionArgs) {
+  const user = requireUser();
+  const id = idParam(params.id);
   const db = getDb();
-  const data = getClub(db, id);
-  if (!data) notFound();
-  const { club, officers, pastOfficers, advisors } = data;
+  const { club, officers, pastOfficers, advisors } = getClub(db, id) ?? notFound();
   const canEdit = user.role !== "VIEWER" && club.is_active === 1;
-  const domain = clubDomain(db).name;
+  return {
+    club,
+    officers,
+    pastOfficers,
+    advisors,
+    canEdit,
+    domain: clubDomain(db).name,
+    aliases: club.group_id ? listGroupAliases(db, club.group_id) : [],
+    aliasDomains: groupDomains(db, "CLUB").map((d) => d.name),
+    teacherOptions: canEdit
+      ? advisorCandidates(db, club.id).map((t) => ({
+          id: t.id,
+          label: `${t.first_name} ${t.last_name}${t.branch ? ` · ${t.branch}` : ""}`,
+        }))
+      : [],
+  };
+}
+
+export default function ClubPage() {
+  const { club, officers, pastOfficers, advisors, canEdit, domain, aliases, aliasDomains, teacherOptions } = useLoaderData<typeof loader>();
   const activeAdvisors = advisors.filter((a) => !a.ended_at);
-  const teacherOptions = canEdit
-    ? advisorCandidates(db, club.id).map((t) => ({
-        id: t.id,
-        label: `${t.first_name} ${t.last_name}${t.branch ? ` · ${t.branch}` : ""}`,
-      }))
-    : [];
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -189,8 +200,8 @@ export default async function ClubPage({ params }: { params: Promise<{ id: strin
           <GroupAliases
             groupId={club.group_id}
             groupEmail={club.email}
-            aliases={listGroupAliases(db, club.group_id)}
-            domains={groupDomains(db, "CLUB").map((d) => d.name)}
+            aliases={aliases}
+            domains={aliasDomains}
             canEdit={canEdit}
           />
         )}

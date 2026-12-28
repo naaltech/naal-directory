@@ -1,8 +1,6 @@
-"use client";
-
 import { Button, Checkbox, InlineNotification, Modal, TextArea, TextInput } from "@carbon/react";
 import { Add } from "@carbon/icons-react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import { useState, useTransition } from "react";
 import { createClubAction } from "./actions.ts";
 
@@ -19,7 +17,7 @@ function suggestCode(name: string) {
 }
 
 export function NewClub({ domain }: { domain: string }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -59,7 +57,7 @@ export function NewClub({ domain }: { domain: string }) {
             if (res.error) return setError(res.error);
             setOpen(false);
             reset();
-            router.push(`/kulupler/${res.id}`);
+            void navigate(`/kulupler/${res.id}`);
           })
         }
         size="sm"

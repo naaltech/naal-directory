@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData } from "react-router";
+import { Link } from "@/components/link.tsx";
 import {
   Table,
   TableBody,
@@ -19,14 +19,25 @@ import { PARSERS } from "@/lib/roster/index.ts";
 import { formatDateTime } from "@/lib/format.ts";
 import { BATCH_STATUS } from "@/lib/import/labels.ts";
 import { latestListYear, selectableYears } from "@/lib/years.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
 import { UploadForm } from "./upload-form.tsx";
 
-export const metadata: Metadata = { title: "Liste içe aktar" };
+export const meta = pageMeta("Liste içe aktar");
 
-export default async function ImportPage() {
-  const user = await requireUser();
+export function loader() {
+  const user = requireUser();
   const db = getDb();
-  const batches = listImportBatches(db);
+  return {
+    canUpload: user.role !== "VIEWER",
+    batches: listImportBatches(db),
+    formats: PARSERS.map((p) => p.label),
+    years: selectableYears(db),
+    latest: latestListYear(db)?.name,
+  };
+}
+
+export default function ImportPage() {
+  const { canUpload, batches, formats, years, latest } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -35,13 +46,13 @@ export default async function ImportPage() {
         description="e-Okul sınıf listesini yükleyin. Şubeler, öğrenciler ve önerilen e-posta adresleri onaydan önce önizlemede gösterilir."
       />
 
-      {user.role === "VIEWER" ? (
+      {!canUpload ? (
         <Tile className="mb-8">
           <p className="text-sm text-secondary">Görüntüleyici rolüyle liste yüklenemez.</p>
         </Tile>
       ) : (
         <Tile className="mb-8">
-          <UploadForm formats={PARSERS.map((p) => p.label)} years={selectableYears(db)} latest={latestListYear(db)?.name} />
+          <UploadForm formats={formats} years={years} latest={latest} />
         </Tile>
       )}
 

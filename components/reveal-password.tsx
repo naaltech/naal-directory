@@ -1,5 +1,3 @@
-"use client";
-
 import { Button, CopyButton } from "@carbon/react";
 import { View } from "@carbon/icons-react";
 import { useState, useTransition } from "react";

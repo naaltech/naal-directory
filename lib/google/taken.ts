@@ -1,5 +1,4 @@
 // Google'daki kullanılan adresler; Google'a ulaşılamazsa null (o zaman sadece veritabanına bakılır).
-import "server-only";
 
 import { isGoogleConfigured } from "./client.ts";
 import { fetchTakenEmails } from "./directory.ts";

@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@carbon/react";
 import { Renew } from "@carbon/icons-react";
 import { useTransition } from "react";

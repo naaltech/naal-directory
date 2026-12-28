@@ -4,7 +4,7 @@ Nevzat Ayaz Anadolu Lisesi'nin Google Workspace hesaplarını yöneten panel. e-
 açar, sınıf ve kulüp gruplarını kurar, yıllar arasında sınıf değişikliklerini, mezun ve nakil gidenleri takip eder.
 Öğretmen hesapları ve kulüpler de buradan yönetilir.
 
-Next.js, IBM Carbon, Tailwind ve SQLite (better-sqlite3, düz SQL) ile yazıldı. Google'a yapılan her değişiklik önce
+React Router, IBM Carbon, Tailwind ve SQLite (better-sqlite3, düz SQL) ile yazıldı. Google'a yapılan her değişiklik önce
 bir kuyruğa yazılır; kuyruk komut satırından, önce deneme olarak çalıştırılır.
 
 ## Hesap ve grup kuralları
@@ -101,7 +101,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 | Komut | Ne yapar |
 |---|---|
-| `npm run dev` / `build` / `start` | Panel |
+| `npm run dev` / `build` / `start` | Panel (React Router; üretimde `server.ts`) |
 | `npm run db:migrate` | Bekleyen SQL migration'larını uygular |
 | `npm run admin -- <komut>` | Panel yöneticileri: `create`, `list`, `passwd`, `role`, `disable`, `enable`, `remove` |
 | `npm run sync` | Kuyruk denemesi: Google'ı okur, ne yapılacağını listeler, hiçbir şey değiştirmez |

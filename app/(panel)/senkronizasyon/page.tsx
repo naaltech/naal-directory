@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { useLoaderData } from "react-router";
 import {
   Table,
   TableBody,
@@ -13,7 +13,7 @@ import {
 import { PageHeader } from "@/components/page-header.tsx";
 import { healthChecks } from "@/lib/alerts.ts";
 import { requireUser } from "@/lib/auth/server.ts";
-import { getDb } from "@/lib/db.ts";
+import { getDb, sqlDate } from "@/lib/db.ts";
 import { formatDateTime } from "@/lib/format.ts";
 import { ACTION_LABELS } from "@/lib/labels.ts";
 import { RECONCILE_KEY, type ReconcileReport } from "@/lib/reconcile.ts";
@@ -21,11 +21,12 @@ import { readSetting } from "@/lib/settings.ts";
 import { autoPause } from "@/lib/sync/auto.ts";
 import { cliLockHeld, latestRun } from "@/lib/sync/runner.ts";
 import { queueCounts } from "@/lib/sync/worker.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
 import { HealthPanel } from "./health-panel.tsx";
 import { RetryButton } from "./retry-button.tsx";
 import { SyncRunner } from "./sync-runner.tsx";
 
-export const metadata: Metadata = { title: "Senkronizasyon" };
+export const meta = pageMeta("Senkronizasyon");
 
 const STATUSES = [
   { key: "QUEUED", label: "Bekleyen", type: "blue" },
@@ -43,14 +44,10 @@ interface FailedJob {
   updated_at: string;
 }
 
-export default async function SyncPage() {
-  const user = await requireUser();
+export function loader() {
+  const user = requireUser();
   const db = getDb();
   const counts = queueCounts(db);
-  const byAction = new Map<string, Record<string, number>>();
-  for (const c of counts) byAction.set(c.action, { ...byAction.get(c.action), [c.status]: c.n });
-  const total = (status: string) => counts.filter((c) => c.status === status).reduce((a, c) => a + c.n, 0);
-
   const failed = db
     .prepare(
       `SELECT id, action, attempts, last_error, updated_at,
@@ -76,6 +73,28 @@ export default async function SyncPage() {
         .all() as { action: string; n: number }[]
     ).map((r) => [ACTION_LABELS[r.action] ?? r.action, r.n]),
   );
+  const reconcile = readSetting<ReconcileReport>(db, RECONCILE_KEY);
+
+  return {
+    canControl: user.role !== "VIEWER",
+    counts,
+    failed,
+    lastDone,
+    run: run ?? null,
+    cliRunning,
+    ready,
+    destructive,
+    checks: healthChecks(db),
+    paused: Boolean(autoPause(db)),
+    reconcile: reconcile && { ...reconcile, at: formatDateTime(sqlDate(new Date(reconcile.at))) },
+  };
+}
+
+export default function SyncPage() {
+  const { canControl, counts, failed, lastDone, run, cliRunning, ready, destructive, checks, paused, reconcile } = useLoaderData<typeof loader>();
+  const byAction = new Map<string, Record<string, number>>();
+  for (const c of counts) byAction.set(c.action, { ...byAction.get(c.action), [c.status]: c.n });
+  const total = (status: string) => counts.filter((c) => c.status === status).reduce((a, c) => a + c.n, 0);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -98,18 +117,18 @@ export default async function SyncPage() {
       </div>
 
       <HealthPanel
-        checks={healthChecks(db)}
-        paused={Boolean(autoPause(db))}
-        canControl={user.role !== "VIEWER"}
-        reconcile={readSetting<ReconcileReport>(db, RECONCILE_KEY)}
+        checks={checks}
+        paused={paused}
+        canControl={canControl}
+        reconcile={reconcile}
       />
 
       <SyncRunner
         key={run?.id ?? 0}
-        initialRun={run ?? null}
+        initialRun={run}
         ready={ready}
         destructive={destructive}
-        canRun={user.role !== "VIEWER"}
+        canRun={canControl}
         cliRunning={cliRunning}
       />
       <p className="-mt-6 mb-8 text-xs text-helper">
@@ -156,7 +175,7 @@ export default async function SyncPage() {
             title="Başarısız işler"
             description="Çakışma gibi kalıcı hatalar düzeltilmeden yeniden denemek aynı sonucu verir."
           >
-            {user.role !== "VIEWER" && (
+            {canControl && (
               <div className="flex justify-end px-4 pb-4">
                 <RetryButton count={total("FAILED")} />
               </div>

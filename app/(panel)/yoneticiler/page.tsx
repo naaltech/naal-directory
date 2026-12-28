@@ -1,17 +1,21 @@
-import type { Metadata } from "next";
+import { useLoaderData } from "react-router";
 import { CodeSnippet, Tile } from "@carbon/react";
 import { PageHeader } from "@/components/page-header.tsx";
 import { listAdmins } from "@/lib/auth/admins.ts";
 import { requireUser } from "@/lib/auth/server.ts";
 import { getDb, sqlDate } from "@/lib/db.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
 import { AdminsTable } from "./admins-table.tsx";
 
-export const metadata: Metadata = { title: "Yöneticiler" };
+export const meta = pageMeta("Yöneticiler");
 
-export default async function AdminsPage() {
-  const me = await requireUser("ADMIN");
-  const admins = listAdmins(getDb());
-  const isSuper = me.role === "SUPER_ADMIN";
+export function loader() {
+  const me = requireUser("ADMIN");
+  return { meId: me.id, isSuper: me.role === "SUPER_ADMIN", admins: listAdmins(getDb()), now: sqlDate(new Date()) };
+}
+
+export default function AdminsPage() {
+  const { meId, isSuper, admins, now } = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -24,7 +28,7 @@ export default async function AdminsPage() {
         }
       />
 
-      <AdminsTable admins={admins} meId={me.id} isSuper={isSuper} now={sqlDate(new Date())} />
+      <AdminsTable admins={admins} meId={meId} isSuper={isSuper} now={now} />
 
       <Tile className="mt-8">
         <h2 className="mb-2 text-lg">Roller</h2>

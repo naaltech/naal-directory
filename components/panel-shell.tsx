@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Content,
   Header,
@@ -16,8 +14,8 @@ import {
   Theme,
 } from "@carbon/react";
 import { Clean, Dashboard, Education, Events, Group, Logout, Renew, Upload, UserAdmin, UserAvatar, UserMultiple, UserProfile } from "@carbon/icons-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "./link.tsx";
+import { useLocation } from "react-router";
 import { useTransition } from "react";
 import { logoutAction } from "@/app/(panel)/actions.ts";
 
@@ -40,7 +38,7 @@ export function PanelShell({
   user: { name: string; email: string; roleLabel: string; canManageAdmins: boolean };
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const [, startLogout] = useTransition();
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -68,7 +66,7 @@ export function PanelShell({
                 <HeaderGlobalAction
                   aria-label="Çıkış yap"
                   tooltipAlignment="end"
-                  onClick={() => startLogout(() => logoutAction())}
+                  onClick={() => startLogout(async () => void (await logoutAction()))}
                 >
                   <Logout size={20} />
                 </HeaderGlobalAction>

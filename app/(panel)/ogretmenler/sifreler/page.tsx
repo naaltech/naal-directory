@@ -1,18 +1,23 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { useLoaderData } from "react-router";
+import { Link } from "@/components/link.tsx";
 import { InlineNotification } from "@carbon/react";
 import { ArrowLeft } from "@carbon/icons-react";
 import { PrintButton } from "@/components/print-button.tsx";
 import { requireUser } from "@/lib/auth/server.ts";
 import { getDb } from "@/lib/db.ts";
 import { teacherPasswordSlips } from "@/lib/teachers.ts";
+import { pageMeta } from "@/lib/page-meta.ts";
 
-export const metadata: Metadata = { title: "Öğretmen şifreleri", referrer: "no-referrer" };
+export const meta = pageMeta("Öğretmen şifreleri", { noReferrer: true });
 
 // Öğretmenlere dağıtılacak kesilebilir giriş kartları. Sayfa her açılışta kayda geçer.
-export default async function TeacherPasswordSlipsPage() {
-  const user = await requireUser("ADMIN");
-  const slips = teacherPasswordSlips(getDb(), user.id);
+export function loader() {
+  const user = requireUser("ADMIN");
+  return { slips: teacherPasswordSlips(getDb(), user.id) };
+}
+
+export default function TeacherPasswordSlipsPage() {
+  const { slips } = useLoaderData<typeof loader>();
   const notReady = slips.filter((s) => s.status !== "ACTIVE").length;
 
   return (

@@ -1,6 +1,6 @@
 // Google Admin SDK istemcisi: servis hesabı + alan genelinde yetki (DWD).
 // Ek kütüphane kullanmadan JWT imzalar; erişim anahtarı süresi dolana kadar önbellekte tutulur.
-// "server-only" yok: komut satırındaki senkronizasyon işçisi de kullanır. Panel tarafı client.ts'ten alır.
+// Komut satırındaki senkronizasyon işçisi de kullanır. Panel tarafı client.ts'ten alır.
 
 import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";

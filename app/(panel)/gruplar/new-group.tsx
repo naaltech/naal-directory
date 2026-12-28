@@ -1,8 +1,6 @@
-"use client";
-
 import { Button, Checkbox, InlineNotification, Modal, Select, SelectItem, TextArea, TextInput } from "@carbon/react";
 import { Add } from "@carbon/icons-react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import { useState, useTransition } from "react";
 import { createGroupAction } from "./actions.ts";
 
@@ -19,7 +17,7 @@ function suggestLocal(name: string) {
 }
 
 export function NewGroup({ domains }: { domains: string[] }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [local, setLocal] = useState("");
@@ -61,7 +59,7 @@ export function NewGroup({ domains }: { domains: string[] }) {
             if (res.error) return setError(res.error);
             setOpen(false);
             reset();
-            router.push(`/gruplar/${res.id}`);
+            void navigate(`/gruplar/${res.id}`);
           })
         }
         size="sm"
